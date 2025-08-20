@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NeonGuild — Gaming Community</title>
+<style>
+  /* ================== Reset & Base ================== */
+  :root{
+    --bg:#04040a;
+    --panel:#0b0f1a;
+    --muted:#9aa6c0;
+    --glass: rgba(255,255,255,0.04);
+    --neon1: #7c4dff; /* purple */
+    --neon2: #12d7ff; /* cyan */
+    --accent: linear-gradient(90deg,var(--neon1),var(--neon2));
+    --card-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 0%, rgba(19,12,40,.6) 0%, transparent 20%),
+                linear-gradient(180deg,#03030a 0%, #070816 100%);
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+  img{max-width:100%;display:block}
+
+  /* ================== Header / Nav ================== */
+  .header{
+    position:sticky; top:0; z-index:60;
+    backdrop-filter: blur(6px) saturate(1.1);
+    background: linear-gradient(180deg, rgba(2,4,12,.55), rgba(2,4,12,.25));
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .nav {
+    max-width:1200px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:18px;
+    justify-content:space-between;
+  }
+  .brand { display:flex; gap:12px; align-items:center; }
+  .logo {
+    width:44px; height:44px; border-radius:10px;
+    background: conic-gradient(from 200deg at 50% 50%, var(--neon2), var(--neon1));
+    box-shadow: 0 6px 22px rgba(124,77,255,.14), 0 6px 40px rgba(18,215,255,.06), inset 0 0 20px rgba(255,255,255,.06);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:#0b0f1a;
+  }
+  .brand h1{font-size:1.05rem; margin:0; letter-spacing:.6px}
+  .menu { display:flex; gap:14px; align-items:center; }
+  .menu a {
+    color:var(--muted); text-decoration:none; font-weight:600; padding:8px 10px; border-radius:8px;
+    transition: color .18s, transform .12s;
+  }
+  .menu a:hover{ color: #fff; transform:translateY(-2px) }
+  .btn-cta{
+    background: var(--neon1); color:#071026; padding:9px 14px; border-radius:10px; font-weight:700; border:none;
+    box-shadow: 0 8px 30px rgba(124,77,255,.12);
+  }
+
+  /* hamburger */
+  .hamburger{display:none; width:44px; height:44px; align-items:center; justify-content:center; border-radius:8px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03);}
+  .hamburger .bar { width:20px; height:2px; background:#cfefff; margin:2px 0; border-radius:2px; transition:all .18s }
+
+  /* mobile drawer */
+  .drawer{ position:fixed; right:-100%; top:0; width:320px; height:100%; background:linear-gradient(180deg,#071026, #0b1220);
+    box-shadow: -20px 0 60px rgba(0,0,0,.6); transition:right .28s cubic-bezier(.2,.9,.2,1); z-index:70; padding:20px;}
+  .drawer.open{ right:0 }
+  .drawer .close{ display:flex; justify-content:flex-end; margin-bottom:10px }
+  .drawer a{ display:block; color:var(--muted); padding:12px 8px; text-decoration:none; border-radius:8px }
+  .scrim{ position:fixed; inset:0; background:rgba(0,0,0,.48); opacity:0; pointer-events:none; transition:opacity .2s; z-index:65}
+  .scrim.show{ opacity:1; pointer-events:auto }
+
+  /* ================== Hero with Canvas animation ================== */
+  .hero {
+    position:relative; overflow:hidden; min-height:68vh; display:flex; align-items:center; justify-content:center;
+  }
+  .hero-canvas { position:absolute; inset:0; z-index:0 }
+  .hero-inner{ position:relative; z-index:2; text-align:center; padding:40px 20px; max-width:1100px }
+  .tag { display:inline-block; padding:6px 12px; background: linear-gradient(90deg, rgba(124,77,255,.14), rgba(18,215,255,.08)); color:#cfefff; border-radius:999px; font-weight:700; margin-bottom:18px }
+  .hero h2{ font-size:clamp(1.6rem, 4vw, 3.2rem); line-height:1.02; margin:6px 0 12px; letter-spacing:-0.02em; 
+           color: #f0f8ff; text-shadow: 0 6px 30px rgba(18,215,255,.06),
+                        0 2px 8px rgba(124,77,255,.06);
+           transform: translateZ(0) }
+  .sub { color: #bcd7ee; max-width:68ch; margin:0 auto 18px }
+  .hero-ctas{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px }
+  .btn-outline{ background:transparent; border:1px solid rgba(200,230,255,.06); padding:10px 14px; color:#cfefff; border-radius:10px }
+
+  /* 3D-ish neon text effect */
+  .glow-title { text-shadow:
+      0 1px 0 rgba(255,255,255,.04),
+      0 8px 40px rgba(124,77,255,.12),
+      0 4px 20px rgba(18,215,255,.08),
+      0 1px 6px rgba(124,77,255,.15); }
+
+  /* ================== Main layout ================== */
+  main{ max-width:1200px; margin:0 auto; padding:28px 20px; position:relative; z-index:3; }
+
+  /* Sections */
+  section.block{ margin:28px 0; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+                border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:20px; box-shadow:var(--card-shadow) }
+
+  .grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+  .grid-2{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px }
+
+  /* ========== Portfolio Gallery ========== */
+  .gallery { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:12px }
+  .thumb { position:relative; overflow:hidden; border-radius:10px; cursor:pointer; border:1px solid rgba(255,255,255,0.04) }
+  .thumb img{ width:100%; height:170px; object-fit:cover; transition:transform .28s ease }
+  .thumb:hover img{ transform:scale(1.08) }
+  .thumb .meta{ position:absolute; left:8px; bottom:8px; background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.15)); padding:8px 10px; border-radius:8px; font-weight:700; color:#fff }
+
+  /* Lightbox */
+  .lightbox{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.85); z-index:120; opacity:0; pointer-events:none; transition:opacity .18s }
+  .lightbox.open{ opacity:1; pointer-events:auto }
+  .lightbox img{ max-width:92%; max-height:82%; border-radius:10px; box-shadow:0 20px 60px rgba(0,0,0,.8) }
+
+  /* ========== Packages ========== */
+  .packages { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:6px }
+  .pkg{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:18px; text-align:center;
+    border:1px solid rgba(255,255,255,0.04); transition:transform .18s, box-shadow .18s;
+  }
+  .pkg:hover{ transform:translateY(-6px); box-shadow:0 22px 60px rgba(0,0,0,.6) }
+  .pkg .title{ font-weight:800; color:#e8f7ff; margin-bottom:8px }
+  .pkg .price{
+  font-size:1.6rem;
+  margin:8px 0;
+  background:linear-gradient(90deg,var(--neon1),var(--neon2));
+  -webkit-background-clip:text;
+  background-clip:text;}
+  /* ========== Booking Form ========== */
+  .form-row{ display:flex; gap:10px }
+  .form-row .col{ flex:1 }
+  .form-control{ width:100%; padding:12px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);
+    background: rgba(10,14,20,0.6); color:var(--text); outline:none; transition:box-shadow .12s, border-color .12s }
+  .form-control:focus{ box-shadow:0 0 18px rgba(124,77,255,.12); border-color: rgba(124,77,255,.4) }
+  .form label{ font-size:.9rem; color:var(--muted); margin-bottom:6px; display:block }
+  .form small{ display:block; color:#a7b6d0; margin-top:6px }
+
+  /* notifications */
+  .note{ padding:10px 14px; background:linear-gradient(90deg, rgba(124,77,255,.08), rgba(18,215,255,.06)); border-radius:8px; color:#cfefff }
+
+  /* Footer */
+  footer{ margin-top:26px; padding:18px; text-align:center; color:var(--muted); font-size:.95rem }
+
+  /* Responsive tweaks including TV */
+  @media (max-width: 1000px){
+    .grid-3{ grid-template-columns:repeat(2,1fr) }
+  }
+  @media (max-width: 720px){
+    .menu{ display:none }
+    .hamburger{ display:flex }
+    .grid-3{ grid-template-columns:1fr }
+    .grid-2{ grid-template-columns:1fr }
+    .hero{ min-height:56vh }
+    .hero h2{ font-size:1.6rem }
+  }
+  /* TV / wide screens adjustments */
+  @media (min-width:1600px){
+    .hero { min-height:78vh }
+    .hero h2{ font-size:4rem }
+    main{ padding:52px 36px }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header" role="banner">
+    <div class="nav">
+      <div class="brand" aria-label="NeonGuild">
+        <div class="logo">NG</div>
+        <div>
+          <h1 style="margin:0">NeonGuild</h1>
+          <div style="font-size:.78rem; color:var(--muted); margin-top:2px">Community • Tournaments • Crews</div>
+        </div>
+      </div>
+
+      <nav class="menu" role="navigation" aria-label="Primary">
+        <a href="#home">Home</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#packages">Packages</a>
+        <a href="#book">Booking</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="btn-cta" onclick="scrollToId('book')">Join Now</button>
+        <button class="hamburger" aria-label="Open menu" onclick="openDrawer()">
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div id="scrim" class="scrim" onclick="closeDrawer()"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="close"><button onclick="closeDrawer()" style="background:none;border:none;color:var(--muted);font-weight:700">Close ✕</button></div>
+    <a href="#home" onclick="closeDrawer()">Home</a>
+    <a href="#gallery" onclick="closeDrawer()">Gallery</a>
+    <a href="#packages" onclick="closeDrawer()">Packages</a>
+    <a href="#book" onclick="closeDrawer()">Booking</a>
+    <a href="#contact" onclick="closeDrawer()">Contact</a>
+  </aside>
+
+  <!-- HERO with Canvas Animation -->
+  <section id="home" class="hero" aria-label="Intro">
+    <canvas id="heroCanvas" class="hero-canvas" width="1600" height="900" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <div class="tag">NEON GUILD</div>
+      <h2 class="glow-title">Level Up. Squad Up. Dominate.</h2>
+      <p class="sub">Join our active community for weekly tournaments, live streams, and exclusive events. Whether you're casual or pro — find your crew here.</p>
+      <div class="hero-ctas">
+        <button class="btn-cta" onclick="scrollToId('packages')">See Memberships</button>
+        <button class="btn-outline" onclick="scrollToId('gallery')">Explore Gallery</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Gallery / Portfolio -->
+    <section id="gallery" class="block" aria-labelledby="galleryTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <h3 id="galleryTitle" style="margin:0">Portfolio</h3>
+          <div class="note" style="margin-top:8px">Screenshots, highlights, and community art</div>
+        </div>
+        <div style="color:var(--muted)">Click any image to preview</div>
+      </div>
+
+      <div class="gallery" id="galleryGrid">
+        <!-- thumbs: replace src with your own images -->
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?esports,game,controller" onclick="openLightbox(this)">
+          <img src="https://wallpapers.com/images/hd/melbourne-cricket-ground-night-match-xzqpe84k49i5ird2.jpg" alt="Screenshot 1">
+          <div class="meta">Match Night</div>
+        </div>
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?gaming,stream,pc" onclick="openLightbox(this)">
+          <img src="https://tse3.mm.bing.net/th/id/OIP.fClwdPguXJQ4ADiBupHOcQHaEM?pid=Api&P=0&h=180" alt="Screenshot 2">
+          <div class="meta">Live Stream</div>
+        </div>
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?gaming,setup,keyboard" onclick="openLightbox(this)">
+          <img src="https://www.talkesport.com/wp-content/uploads/pubg-mobile-esports-tournament.webp" alt="Screenshot 3">
+          <div class="meta">Pro Setup</div>
+        </div>
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?tournament,players" onclick="openLightbox(this)">
+          <img src="https://tse1.mm.bing.net/th/id/OIP.SNYDUh8dq8TVxdVz1f0zGQHaEK?pid=Api&P=0&h=180" alt="Screenshot 4">
+          <div class="meta">Tournament</div>
+        </div>
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?fanart,game" onclick="openLightbox(this)">
+          <img src="https://tse3.mm.bing.net/th/id/OIP.UZe1lg9_L-jCkQNvC7QV7gHaHN?pid=Api&P=0&h=180" alt="Fan art">
+          <div class="meta">Fan Art</div>
+        </div>
+        <div class="thumb" tabindex="0" data-src="https://source.unsplash.com/1200x800/?controller,neon" onclick="openLightbox(this)">
+          <img src="https://tse1.mm.bing.net/th/id/OIP.37mOf4vFxHaoXyDXx9FLZQHaEK?pid=Api&P=0&h=180" alt="Neon controller">
+          <div class="meta">Retro Neon</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Packages -->
+    <section id="packages" class="block" aria-labelledby="packagesTitle" style="margin-top:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <h3 id="packagesTitle" style="margin:0">Membership Packages</h3>
+          <div class="note" style="margin-top:8px">Pick a tier and get perks — priority tourneys, coaching & swag.</div>
+        </div>
+        <div style="color:var(--muted)">Monthly billing • Cancel anytime</div>
+      </div>
+
+      <div class="packages" role="list">
+        <div class="pkg" role="listitem" aria-label="Starter">
+          <div class="title">Starter</div>
+          <div class="price">$4.99<span style="font-size:.7rem;color:var(--muted)">/mo</span></div>
+          <ul>
+            <li>Community access</li>
+            <li>Weekly scrims</li>
+            <li>Basic roles</li>
+          </ul>
+          <button onclick="selectPackage('Starter', '4.99')">Select Starter</button>
+        </div>
+
+        <div class="pkg" role="listitem" aria-label="Pro">
+          <div class="title">Pro</div>
+          <div class="price">$14.99<span style="font-size:.7rem;color:var(--muted)">/mo</span></div>
+          <ul>
+            <li>Priority entries</li>
+            <li>Coaching session ×1</li>
+            <li>Exclusive channels</li>
+          </ul>
+          <button onclick="selectPackage('Pro', '14.99')">Select Pro</button>
+        </div>
+
+        <div class="pkg" role="listitem" aria-label="Elite">
+          <div class="title">Elite</div>
+          <div class="price">$29.99<span style="font-size:.7rem;color:var(--muted)">/mo</span></div>
+          <ul>
+            <li>All Pro perks</li>
+            <li>Weekly coaching</li>
+            <li>Swag box & VIP support</li>
+          </ul>
+          <button onclick="selectPackage('Elite', '29.99')">Select Elite</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Booking Form -->
+    <section id="book" class="block" aria-labelledby="bookTitle" style="margin-top:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <h3 id="bookTitle" style="margin:0">Booking / Join Event</h3>
+          <div class="note" style="margin-top:8px">Sign up to join tournaments, book slots or claim a package.</div>
+        </div>
+        <div style="color:var(--muted)">We’ll email your confirmation</div>
+      </div>
+
+      <form id="bookingForm" class="form" onsubmit="handleBooking(event)" novalidate>
+        <div class="grid-3" style="margin-bottom:12px">
+          <div>
+            <label for="name">Full Name</label>
+            <input id="name" class="form-control" type="text" placeholder="Gamer Tag / Real Name" required>
+          </div>
+          <div>
+            <label for="email">Email</label>
+            <input id="email" class="form-control" type="email" placeholder="you@neonguild.gg" required>
+          </div>
+          <div>
+            <label for="package">Selected Package</label>
+            <select id="package" class="form-control">
+              <option value="">Choose a package</option>
+              <option>Starter</option><option>Pro</option><option>Elite</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <label for="event">Event / Notes</label>
+          <input id="event" class="form-control" placeholder="Tournament name, preferred time, platform">
+        </div>
+
+        <div class="form-row" style="align-items:center">
+          <div class="col">
+            <label for="platform">Platform</label>
+            <select id="platform" class="form-control">
+              <option>PC</option><option>PlayStation</option><option>Xbox</option><option>Switch</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="players">Players in party</label>
+            <input id="players" class="form-control" type="number" min="1" max="10" value="1">
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          <button type="submit" class="btn-cta">Submit Booking</button>
+          <div id="bookingMsg" style="min-width:220px"></div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Contact small -->
+    <section id="contact" class="block" aria-labelledby="contactTitle">
+      <h3 id="contactTitle">Contact</h3>
+      <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin-top:10px">
+        <div style="flex:1; min-width:220px">
+          <div class="note">Need help? Join our Discord or email support@neonguild.gg</div>
+        </div>
+        <div style="min-width:220px; text-align:right">
+          <div style="color:var(--muted)">Follow us</div>
+          <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end">
+            <a href="#" style="color:var(--neon2)">Twitter</a>
+            <a href="#" style="color:var(--neon1)">Twitch</a>
+            <a href="#" style="color:var(--neon2)">YouTube</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    © <span id="yr"></span> NeonGuild — Built for players • Privacy • Terms
+  </footer>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-hidden="true" onclick="closeLightbox(event)">
+    <img id="lightImg" alt="Preview">
+  </div>
+
+<script>
+/* ====== Helpers ====== */
+document.getElementById('yr').textContent = new Date().getFullYear();
+function scrollToId(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
+
+/* ====== Drawer (mobile) ====== */
+const drawer = document.getElementById('drawer');
+const scrim = document.getElementById('scrim');
+function openDrawer(){ drawer.classList.add('open'); scrim.classList.add('show'); drawer.setAttribute('aria-hidden','false') }
+function closeDrawer(){ drawer.classList.remove('open'); scrim.classList.remove('show'); drawer.setAttribute('aria-hidden','true') }
+
+/* ====== Lightbox for gallery ====== */
+const lightbox = document.getElementById('lightbox');
+const lightImg = document.getElementById('lightImg');
+function openLightbox(node){
+  const src = node.getAttribute('data-src') || node.querySelector('img').src;
+  lightImg.src = src;
+  lightbox.classList.add('open'); lightbox.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox(e){
+  // close if clicking on backdrop
+  if(e.target === lightbox || e.target === lightImg) {
+    lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden','true'); lightImg.src='';
+    document.body.style.overflow = '';
+  }
+}
+window.addEventListener('keydown', (ev)=>{ if(ev.key === 'Escape'){ lightbox.classList.remove('open'); lightImg.src=''; document.body.style.overflow=''; } });
+
+/* ====== Packages select helper ====== */
+function selectPackage(name, price){
+  document.getElementById('package').value = name;
+  // scroll to booking form
+  scrollToId('book');
+  // show small confirmation
+  const msg = document.getElementById('bookingMsg');
+  msg.innerHTML = `<span style="color:var(--neon2); font-weight:700">${name}</span> selected • ${price}/mo`;
+  setTimeout(()=>{ msg.innerHTML = '' }, 4500);
+}
+
+/* ====== Booking form validation ====== */
+function handleBooking(e){
+  e.preventDefault();
+  const name = document.getElementById('name'), email = document.getElementById('email'), pkg = document.getElementById('package');
+  const players = document.getElementById('players');
+  const msgEl = document.getElementById('bookingMsg');
+  msgEl.innerHTML = '';
+
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
+  if(name.value.trim().length < 2){ showError(msgEl, 'Enter your name'); return }
+  if(!emailOk){ showError(msgEl, 'Enter a valid email'); return }
+  if(!pkg.value){ showError(msgEl, 'Select a package'); return }
+  if(Number(players.value) < 1){ showError(msgEl, 'Players must be >= 1'); return }
+
+  // success (simulate sending)
+  msgEl.innerHTML = `<span style="color:limegreen;font-weight:700">✅ Booking received — Check ${email.value} for details</span>`;
+  e.target.reset();
+  // optionally close drawer if open
+  closeDrawer();
+}
+
+function showError(el, text){
+  el.innerHTML = `<span style="color:#ff7b7b;font-weight:700">⚠ ${text}</span>`;
+  setTimeout(()=>{ el.innerHTML = '' }, 4500);
+}
+
+/* ====== Testimonials auto-rotate (simple) ====== */
+let tIndex = 0;
+setInterval(()=> {
+  const items = document.querySelectorAll('.testimonial');
+  items.forEach(i=>i.classList.remove('active'));
+  tIndex = (tIndex + 1) % items.length;
+  items[tIndex].classList.add('active');
+}, 6000);
+
+/* ====== Canvas animation: particles + floating shapes (3D feel) ====== */
+(function(){
+  const canvas = document.getElementById('heroCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = Math.max(window.innerHeight * 0.7, 520);
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(DPR, DPR);
+
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = Math.max(window.innerHeight * 0.7, 520);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(DPR, DPR);
+  });
+
+  // Particles
+  const particles = [];
+  const shapes = [];
+  const n = Math.floor(Math.min(Math.max(W / 80, 10), 40));
+  for(let i=0;i<n;i++){
+    particles.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      vx: (Math.random()*0.6 - 0.3),
+      vy: (Math.random()*0.4 - 0.2),
+      r: Math.random()*2 + 0.6,
+      hue: Math.random() < 0.5 ? 260 + Math.random()*30 : 185 + Math.random()*20,
+      alpha: 0.12 + Math.random()*0.35
+    });
+  }
+
+  // floating 'neon' shapes (rectangles)
+  for(let i=0;i<8;i++){
+    shapes.push({
+      x: Math.random()*W,
+      y: Math.random()*H*0.9,
+      w: 24 + Math.random()*80,
+      h: 12 + Math.random()*40,
+      rot: Math.random()*360,
+      rotSpeed: (Math.random()*0.6-0.3),
+      hue: Math.random() < 0.5 ? 270 : 195,
+      alpha: 0.08 + Math.random()*0.2,
+      z: 0.4 + Math.random()*1.6
+    });
+  }
+
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // subtle gradient background overlay
+    const g = ctx.createLinearGradient(0,0,W, H);
+    g.addColorStop(0, 'rgba(8,6,18,0.35)');
+    g.addColorStop(1, 'rgba(6,8,20,0.55)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // draw shapes (behind text)
+    shapes.forEach(s=>{
+      s.x += Math.cos((t+s.z*30)/120)*0.3;
+      s.y += Math.sin((t+s.z*40)/100)*0.2;
+      s.rot += s.rotSpeed*0.4;
+      // neon gradient
+      const cx = s.x, cy = s.y;
+      const grad = ctx.createLinearGradient(cx - s.w, cy - s.h, cx + s.w, cy + s.h);
+      grad.addColorStop(0, `hsla(${s.hue},90%,60%,${s.alpha})`);
+      grad.addColorStop(1, `hsla(${(s.hue+40)%360},80%,55%,${s.alpha*0.35})`);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot * Math.PI/180);
+      ctx.fillStyle = grad;
+      ctx.fillRect(-s.w/2, -s.h/2, s.w, s.h);
+      // soft glow
+      ctx.shadowColor = `hsla(${s.hue},90%,60%,${s.alpha})`;
+      ctx.shadowBlur = 28 * s.z;
+      ctx.fillStyle = grad;
+      ctx.fillRect(-s.w/2, -s.h/2, s.w, s.h);
+      ctx.restore();
+    });
+
+    // draw particles
+    particles.forEach(p=>{
+      p.x += p.vx + Math.cos((t+p.r)/80)*0.3;
+      p.y += p.vy + Math.sin((t+p.r)/60)*0.15;
+      if(p.x < -20) p.x = W+20;
+      if(p.x > W+20) p.x = -20;
+      if(p.y < -20) p.y = H+20;
+      if(p.y > H+20) p.y = -20;
+      ctx.beginPath();
+      const hue = p.hue;
+      ctx.fillStyle = `hsla(${hue},85%,60%,${p.alpha})`;
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+      // glow
+      ctx.shadowColor = `hsla(${hue},90%,55%,${p.alpha*0.9})`;
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // subtle grid lines (parallax)
+    ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+    ctx.lineWidth = 1;
+    const spacing = 80;
+    ctx.beginPath();
+    for(let x = (t*0.3)%spacing; x < W; x += spacing){
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    }
+    for(let y = (t*0.25)%spacing; y < H; y += spacing){
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+
+    t += 1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+})();
+
+/* Accessibility: focus outlines for keyboard users */
+(function(){
+  const body = document.body;
+  function handleFirstTab(e){
+    if(e.key === 'Tab'){
+      body.classList.add('user-is-tabbing');
+      window.removeEventListener('keydown', handleFirstTab);
+      window.addEventListener('mousedown', handleMouseDownOnce);
+    }
+  }
+  function handleMouseDownOnce(){ body.classList.remove('user-is-tabbing'); window.removeEventListener('mousedown', handleMouseDownOnce); window.addEventListener('keydown', handleFirstTab); }
+  window.addEventListener('keydown', handleFirstTab);
+})();
+
+</script>
+</body>
+</html>
